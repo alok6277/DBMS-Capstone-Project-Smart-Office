@@ -1,5 +1,10 @@
-venv/
+.env
+.env.*
+!.env.example
 __pycache__/
 *.pyc
-.env
-smart_office.db
+venv/
+.venv/
+*.db
+*.sqlite
+*.sqlite3
