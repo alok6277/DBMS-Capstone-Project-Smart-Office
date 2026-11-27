@@ -1,0 +1,364 @@
+{% extends 'base.html' %}
+
+{% block page_name %}MongoDB activity{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-head">
+    <div>
+        <span class="eyebrow">NOSQL MONITORING</span>
+        <h1>MongoDB Analytics Center</h1>
+        <p class="muted">
+            Live overview of activity events, bookings, notifications and audit history.
+        </p>
+    </div>
+
+    <span class="live-label"><i></i> MONGODB</span>
+</div>
+
+
+<!-- MongoDB Connection Status -->
+<div class="mongo-status-panel panel">
+
+    <div class="panel-heading">
+
+        <div>
+            <div class="heading-icon teal-quick">◉</div>
+
+            <div>
+                <h2>Database connection</h2>
+                <p>MongoDB connection health check</p>
+            </div>
+        </div>
+
+        {% if mongo.connected %}
+            <span class="status confirmed">CONNECTED</span>
+        {% elif mongo.enabled %}
+            <span class="status cancelled">CONNECTION ERROR</span>
+        {% else %}
+            <span class="status pending">NOT CONFIGURED</span>
+        {% endif %}
+
+    </div>
+
+    <p class="muted">{{ mongo.message }}</p>
+
+    {% if not mongo.enabled %}
+        <p class="mongo-help">
+            Add MONGO_URI to your local .env file or deployment environment.
+            The core application continues to use SQLite when MongoDB is unavailable.
+        </p>
+    {% endif %}
+
+</div>
+
+
+<!-- Statistics Cards -->
+<div class="stats stats-modern mongo-stats">
+
+    <div class="stat-card stat-blue">
+        <span>Activity events</span>
+        <strong>{{ summary.events }}</strong>
+        <small>activity_logs collection</small>
+    </div>
+
+    <div class="stat-card stat-violet">
+        <span>Notifications</span>
+        <strong>{{ summary.notifications }}</strong>
+        <small>notifications collection</small>
+    </div>
+
+    <div class="stat-card stat-mint">
+        <span>Audit records</span>
+        <strong>{{ summary.audits }}</strong>
+        <small>audit_history collection</small>
+    </div>
+
+    <div class="stat-card stat-peach">
+        <span>Booking records</span>
+        <strong>{{ summary.bookings }}</strong>
+        <small>booking_analytics collection</small>
+    </div>
+
+</div>
+
+
+<!-- Analytics Grid -->
+<div class="mongo-grid">
+
+    <!-- Booking Status Overview -->
+    <section class="panel">
+
+        <div class="panel-heading">
+
+            <div>
+                <div class="heading-icon purple-icon">▥</div>
+
+                <div>
+                    <h2>Booking status overview</h2>
+                    <p>Records stored in MongoDB booking_analytics</p>
+                </div>
+            </div>
+
+        </div>
+
+        {% set total = summary.bookings if summary.bookings else 1 %}
+
+        <!-- Confirmed -->
+        <div class="mongo-bar-row">
+
+            <div>
+                <span>Confirmed</span>
+                <b>{{ summary.confirmed }}</b>
+            </div>
+
+            <div class="mongo-track">
+                <i
+                    class="mongo-fill bar-confirmed"
+                    data-value="{{ summary.confirmed }}"
+                    data-total="{{ total }}">
+                </i>
+            </div>
+
+        </div>
+
+
+        <!-- Cancelled -->
+        <div class="mongo-bar-row">
+
+            <div>
+                <span>Cancelled</span>
+                <b>{{ summary.cancelled }}</b>
+            </div>
+
+            <div class="mongo-track">
+                <i
+                    class="mongo-fill bar-cancelled"
+                    data-value="{{ summary.cancelled }}"
+                    data-total="{{ total }}">
+                </i>
+            </div>
+
+        </div>
+
+
+        <!-- Completed -->
+        <div class="mongo-bar-row">
+
+            <div>
+                <span>Completed</span>
+                <b>{{ summary.completed }}</b>
+            </div>
+
+            <div class="mongo-track">
+                <i
+                    class="mongo-fill bar-completed"
+                    data-value="{{ summary.completed }}"
+                    data-total="{{ total }}">
+                </i>
+            </div>
+
+        </div>
+
+
+        <!-- Other Status -->
+        <div class="mongo-bar-row">
+
+            <div>
+                <span>Other statuses</span>
+                <b>{{ summary.other_status }}</b>
+            </div>
+
+            <div class="mongo-track">
+                <i
+                    class="mongo-fill bar-other"
+                    data-value="{{ summary.other_status }}"
+                    data-total="{{ total }}">
+                </i>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Resource Breakdown -->
+    <section class="panel">
+
+        <div class="panel-heading">
+
+            <div>
+                <div class="heading-icon teal-quick">▦</div>
+
+                <div>
+                    <h2>Resource breakdown</h2>
+                    <p>Booking type distribution</p>
+                </div>
+            </div>
+
+        </div>
+
+
+        <div class="mongo-resource-cards">
+
+            <div>
+                <span class="mongo-resource-icon">▤</span>
+
+                <b>{{ summary.desk_bookings }}</b>
+
+                <small>Desk bookings</small>
+            </div>
+
+
+            <div>
+                <span class="mongo-resource-icon room">▣</span>
+
+                <b>{{ summary.room_bookings }}</b>
+
+                <small>Room bookings</small>
+            </div>
+
+        </div>
+
+        <p class="mongo-note">
+            Counts are calculated from records currently present in MongoDB.
+        </p>
+
+    </section>
+
+</div>
+
+
+<!-- Recent MongoDB Activity -->
+<section class="panel table-wrap mongo-table-panel">
+
+    <div class="mongo-table-title">
+        <h2>Recent MongoDB activity</h2>
+        <p class="muted">Latest 100 activity events</p>
+    </div>
+
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Timestamp (UTC)</th>
+                <th>Employee</th>
+                <th>Action</th>
+                <th>Details</th>
+                <th>IP address</th>
+            </tr>
+        </thead>
+
+
+        <tbody>
+
+            {% for e in events %}
+
+            <tr>
+
+                <td>{{ e.created_at_display or '—' }}</td>
+
+                <td>{{ e.employee_name or 'System' }}</td>
+
+                <td>
+                    <span class="mongo-action">
+                        {{ e.action or 'EVENT' }}
+                    </span>
+                </td>
+
+                <td>{{ e.details or '—' }}</td>
+
+                <td>{{ e.ip_address or '—' }}</td>
+
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="5" class="empty">
+
+                    {% if mongo.connected %}
+                        No activity events yet.
+                        Sign in or create a booking to generate events.
+                    {% else %}
+                        Connect MongoDB to view activity records.
+                    {% endif %}
+
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</section>
+
+
+<!-- Recent Audit History -->
+<section class="panel table-wrap mongo-table-panel">
+
+    <div class="mongo-table-title">
+        <h2>Recent audit history</h2>
+        <p class="muted">Latest 50 audit records</p>
+    </div>
+
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Timestamp (UTC)</th>
+                <th>Event</th>
+                <th>Performed by</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+
+
+        <tbody>
+
+            {% for a in audits %}
+
+            <tr>
+
+                <td>{{ a.created_at_display or '—' }}</td>
+
+                <td>
+                    <span class="mongo-action">
+                        {{ a.event_type or 'EVENT' }}
+                    </span>
+                </td>
+
+                <td>{{ a.actor_name or 'System' }}</td>
+
+                <td>{{ a.details_text or '—' }}</td>
+
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="4" class="empty">
+
+                    {% if mongo.connected %}
+                        No audit records found.
+                    {% else %}
+                        Connect MongoDB to view audit history.
+                    {% endif %}
+
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</section>
+
+{% endblock %}
